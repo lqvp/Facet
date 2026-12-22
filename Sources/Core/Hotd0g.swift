@@ -42,7 +42,10 @@ enum Hotd0g {
     // they call another wrapper method on the same worker thread.
     private static let transportLock = NSRecursiveLock()
 
-    private static func withTransportLock<T>(_ operation: () throws -> T) rethrows -> T {
+    /// Serializes the shared Objective-C XPC transport. Feature code that
+    /// calls the shim directly (for example the MobileGestalt token route)
+    /// must also run inside this lock.
+    static func withTransportLock<T>(_ operation: () throws -> T) rethrows -> T {
         transportLock.lock()
         defer { transportLock.unlock() }
         return try operation()

@@ -5,15 +5,17 @@
 <h1 align="center">Facet</h1>
 
 <p align="center">
-  <a href="https://github.com/huami1314/Facet/releases/latest"><img src="https://img.shields.io/badge/version-0.2.6-blue" alt="Version"></a>
+  <a href="https://github.com/lqvp/Facet/releases/latest"><img src="https://img.shields.io/badge/version-0.2.6-blue" alt="Version"></a>
   <a href="#下载"><img src="https://img.shields.io/badge/iOS-26.0%E2%80%9327.4%20beta-black?logo=apple" alt="Platform"></a>
-  <a href="https://github.com/huami1314/Facet"><img src="https://img.shields.io/badge/Swift-SwiftUI-orange?logo=swift" alt="SwiftUI"></a>
+  <a href="https://github.com/lqvp/Facet"><img src="https://img.shields.io/badge/Swift-SwiftUI-orange?logo=swift" alt="SwiftUI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPLv3-blue" alt="License"></a>
 </p>
 
 <p align="center">
   <a href="README.md">English</a> · <a href="README_ZH-CN.md">简体中文</a>
 </p>
+
+> **Fork 说明：** 本公开 fork 添加了 iOS 27.3 的 MobileGestalt 与 SIM APN 工具。未签名 IPA 发布在[本 fork 的 Releases](https://github.com/lqvp/Facet/releases/latest)，并非上游发布。
 
 适用于 iPhone 的系统自定义工具：钱包卡面、自定义应用图标、应用红点角标、状态栏覆盖、原生相机开关、系统调整、通话录音静音、快捷指令与控制中心小组件。支持 **iOS 26.0–27.4 beta** 以及**巨魔（TrollStore）设备**。由 [huamidev](https://github.com/huami1314) 开发。
 
@@ -33,6 +35,8 @@
 | 相机 | 已验证的原生相机隐藏开关（实时直方图、长焦画中画小窗、取景框专业参数指示器 / 快门速度 / 白平衡、前后双摄同时录像） |
 | 系统调整 | 系统时间显示秒数（`HH:mm:ss`，日期与时间，不含状态栏）、状态栏显示构建号、冻结时钟图标秒针、Metal 性能 HUD、配件开发者模式 |
 | 通话录音提示音 | 静音通话录音开始/结束提示音、自动备份与还原 |
+| MobileGestalt | 读取 MobileGestalt 缓存 plist、可逆读写测试、修改区域代码（自动备份与还原）；巨魔版直接访问，沙盒版需要 App Group 权限 |
+| SIM APN | 检查 `/private/var/wireless/Library/Preferences` 下与 APN 相关的 CommCenter plist、备份并删除所选文件，可选通过 CoreTelephony 探测/重置 UI 配置 APN（签名版需要 App Group，iOS 27.3+ 还需要 `com.apple.developer.siri`；CoreTelephony 重置通常需要 `com.apple.CommCenter.fine-grained`） |
 | 快捷指令与控制中心 | 快捷指令动作（清空角标并注销、一键清除全部角标、清除单个应用角标、刷新 SpringBoard）与 iOS 18+ 控制中心小组件 |
 | 刷新 SpringBoard | 内置 NeoSpring 刷新 |
 | 诊断与多语言 | 内置运行日志；支持英文、简体中文、繁体中文 |
@@ -65,11 +69,21 @@
 
 安装 Xcode、iOS Simulator 运行时与 XcodeGen 后，可运行 `scripts/test-keypad-ui.sh`。隔离测试应用使用正式页面和导入器，通过 Apple「文件」选择模拟 `.passthm` 与 ZIP 文件，检查取消后重开、无效文件保留旧主题，以及英语/越南语启动语言下均使用英文的功能文本。自动检查使用内存模拟缓存；专门启用的模拟写入用于验证成功/失败反馈和可选刷新回调，其中的成功提示只代表模拟文件。浅色/深色截图包括右上角已启用的 Apply 按钮与底部最后一组的 Restore 操作。测试应用不会写入设备缓存，也不会真正刷新 SpringBoard。完整应用启动、实机缓存写入、iCloud 与第三方文件提供器仍需另外验证。日志、源码哈希及截图保存在 `KEYPAD_UI_RESULT_DIR`（CI 默认 `$RUNNER_TEMP/facet-keypad-ui-results`）。
 
+### SIM APN
+
+打开 **工具 → SIM APN**。点按 **扫描** 检查 `/private/var/wireless/Library/Preferences`。访问状态会显示令牌来自直接书签授权还是 iOS 27.3+ 的 App Group 容器竞态、令牌路径，以及两者都失败时的失败阶段。文件列表会显示每个 APN 相关 plist 的权限、UID/GID、读写状态和顶层 APN 类键名。
+
+**备份所选** 会把所选 plist 和 manifest 写入 `Documents/Facet/APN-backup-<timestamp>/`。**删除所选** 只有在备份中能找到每个所选文件、且 manifest 条目和大小都匹配时才会执行。删除成功后请重启设备：CommCenter 在重启前仍保留内存中的副本。**恢复所选备份** 会先写入同目录临时文件，再重命名覆盖目标并校验回读，恢复后的文件权限为 0644；文件归应用用户所有，而不是 `_wireless`，因此重启后请检查蜂窝网络设置。
+
+删除需要对 `/private/var/wireless/Library/Preferences` 有写权限。工具会用无害的创建/删除探测检查该权限，并在系统拒绝时显示 errno。可选的 **CoreTelephony 重置** 部分调用与“设置”相同的私有 `resetUIConfiguredApns:completion:` / `resetAPNSettings:` 方法；这些方法通常需要 `com.apple.CommCenter.fine-grained`，普通签名 IPA 没有该权限，因此该部分会报告权限状态和错误，而不会假定成功。
+
 ## 系统兼容说明
 
 - **支持范围**：目前仅支持 **iOS 26.0 – 27.4 beta** 以及**巨魔（TrollStore）设备**。
 - **状态栏自动分流**：**iOS 16–26** 自动使用经典 `statusBarOverrides` 结构体；**iOS 27+** 自动使用 `StatusBarOverrides.archive`。
 - **控制中心小组件**：需要 **iOS 18.0+**。
+- **MobileGestalt 缓存**：巨魔版直接读写缓存。沙盒版需要带有 App Group（`com.apple.security.application-groups`）的描述文件，否则工具会提示没有可用的 App Group。iOS 27.3 及更高版本中，沙盒路径会在一次容器查询期间短暂替换 App Group 容器根目录。更改需重启设备后生效。
+- **SIM APN**：签名版需要同一个 App Group；iOS 27.3+ 的 hotd0g 父级授权还需要 `com.apple.developer.siri`（或 VoiceShortcuts mach-lookup 例外）。工具把 App Group 竞态扩展到临时目录，其 `Library/Caches` 软链解析到 `/private/var/wireless/Library/Preferences`。如果竞态被中断，下次运行会先从保存的临时目录恢复真实的 App Group 容器，再删除临时数据。它会报告确切的授权阶段、令牌路径、文件权限/UID/GID 和 `access(W_OK)` 结果；`unlink` 失败时不会声称删除成功。CommCenter 需要重启才会忘记旧值。无沙盒的巨魔版可以直接访问这些文件。
 
 ## 截图
 
@@ -82,9 +96,13 @@
 
 ## 下载
 
-请在 [Releases](https://github.com/huami1314/Facet/releases/latest) 下载 IPA，无需 App Group 或配对文件。
+请在[本 fork 的 Releases](https://github.com/lqvp/Facet/releases/latest) 下载 IPA，标准工具无需 App Group 或配对文件；沙盒版使用 MobileGestalt 缓存工具需要 App Group（巨魔版不需要）。SIM APN 工具同样需要该 App Group，iOS 27.3+ 的签名版还需要 `com.apple.developer.siri`（或 VoiceShortcuts mach-lookup 例外）。
 
 自签名时请确保 App 的 Bundle ID 与描述文件的 App ID 一致（或使用通配描述文件），也可以直接使用 SideStore、AltStore 或 LiveContainer 安装。
+
+### 使用 xtool 在 Linux 上构建
+
+xtool 1.x 无法直接打开 `Facet.xcodeproj`（Xcode 工程支持位于 2.0 beta，且需要安装 Xcode）。`scripts/build-xtool-ipa.sh` 会在临时目录中围绕 `Sources/` 生成 SwiftPM 构建工程，并将未签名的 IPA 写入 `build/Facet-<version>-xtool-unsigned.ipa`。xtool 1.x 不编译资源目录，因此该构建包含应用图标 PNG 与本地化字符串，但不含 `Assets.car`（应用内的 AppMark 与 GitHubMark 图片会缺失）。完整构建请使用 GitHub Actions 的 Xcode 工作流。
 
 ## 鸣谢
 
@@ -94,3 +112,6 @@
 - [LinkPass888 — AirBeep](https://github.com/LinkPass888/AirBeep)
 - [leminlimez — Nugget](https://github.com/leminlimez/Nugget)
 - [leminlimez — CarCanvas](https://github.com/leminlimez/CarCanvas)
+- [huami1314 — splork](https://github.com/huami1314/splork)
+- [forcequitOS — worse_query](https://github.com/forcequitOS/worse_query)
+- [huami1314 — GestaltX](https://github.com/huami1314/GestaltX)

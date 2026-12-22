@@ -10,6 +10,13 @@ Facet incorporates ideas, protocols, or code adapted from the following open-sou
   - https://github.com/LinkPass888/AirBeep
 - **Nugget / GoldenNugget** — `leminlimez` / `GoldensHQ`, status bar override structure and preference key references.
   - https://github.com/leminlimez/Nugget
+- **splork** — `huami1314`, MobileGestalt cache token access (`CacheTokenAccess.h/.m`) and region-code write logic, licensed under **GPL-3.0**.
+  - https://github.com/huami1314/splork
+- **worse_query** — `forcequitOS`, App Group container query and legacy symlink technique, licensed under **GPL-3.0**.
+  - https://github.com/forcequitOS/worse_query
+  - The SIM APN tool extends this container-query race to an arbitrary target directory via a staging `Library/Caches` symlink.
+- **GestaltX** — `huami1314`, unified MobileGestalt token route and hotd0g integration, licensed under **GPL-3.0**.
+  - https://github.com/huami1314/GestaltX
 
 ## ZIPFoundation
 

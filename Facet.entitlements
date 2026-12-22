@@ -8,5 +8,22 @@
 	                resolveBookmarkData path, which is what WCLab relies on.
 	     Add <key>com.apple.developer.siri</key><true/> here only if the signing
 	     certificate and profile actually carry the entitlement. -->
+
+	<!-- MobileGestalt cache tool (Tools → MobileGestalt):
+	     Sandboxed builds need at least one App Group from the provisioning profile.
+	     Add <key>com.apple.security.application-groups</key> with your own
+	     <array><string>group.xxx</string></array> here only if the signing
+	     certificate and profile actually carry it. TrollStore builds need no
+	     App Group because they access the cache directly. -->
+
+	<!-- SIM APN tool (Tools → SIM APN):
+	     Sandboxed builds need the same App Group, plus com.apple.developer.siri
+	     (or the VoiceShortcuts mach-lookup exception) for the iOS 27.3 hotd0g
+	     parent grant. The tool reaches /private/var/wireless/Library/Preferences
+	     through the App Group container race. A normal signed IPA cannot carry
+	     com.apple.CommCenter.fine-grained; the CoreTelephony reset section is
+	     therefore diagnostic unless your profile explicitly has that entitlement.
+	     A no-sandbox TrollStore build can open the files directly; the App Group
+	     and Siri requirements above apply to the sandboxed signed build. -->
 </dict>
 </plist>

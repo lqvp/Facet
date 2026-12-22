@@ -5,15 +5,17 @@
 <h1 align="center">Facet</h1>
 
 <p align="center">
-  <a href="https://github.com/huami1314/Facet/releases/latest"><img src="https://img.shields.io/badge/version-0.2.6-blue" alt="Version"></a>
+  <a href="https://github.com/lqvp/Facet/releases/latest"><img src="https://img.shields.io/badge/version-0.2.6-blue" alt="Version"></a>
   <a href="#download"><img src="https://img.shields.io/badge/iOS-26.0%E2%80%9327.4%20beta-black?logo=apple" alt="Platform"></a>
-  <a href="https://github.com/huami1314/Facet"><img src="https://img.shields.io/badge/Swift-SwiftUI-orange?logo=swift" alt="SwiftUI"></a>
+  <a href="https://github.com/lqvp/Facet"><img src="https://img.shields.io/badge/Swift-SwiftUI-orange?logo=swift" alt="SwiftUI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPLv3-blue" alt="License"></a>
 </p>
 
 <p align="center">
   <a href="README.md">English</a> · <a href="README_ZH-CN.md">简体中文</a>
 </p>
+
+> **Fork note:** This public fork adds the iOS 27.3 MobileGestalt and SIM APN tools. The unsigned IPA is published in [this fork's Releases](https://github.com/lqvp/Facet/releases/latest). It is not an upstream release.
 
 An iOS customization utility for Wallet card artwork, custom app icons, app badges, status bar overrides, camera switches, system tweaks, call recording tones, Shortcuts, and Control Center widgets. Supports **iOS 26.0–27.4 beta** and **TrollStore** devices. Developed by [huamidev](https://github.com/huami1314).
 
@@ -33,6 +35,8 @@ An iOS customization utility for Wallet card artwork, custom app icons, app badg
 | Camera | Verified native Camera switches (Live histogram, Telephoto zoom PIP, Viewfinder pro indicators / shutter speed / white balance, Dual front & rear video) |
 | System Tweaks | Show seconds in system time (`HH:mm:ss`, Date & Time — does not affect status bar), status bar build version, freeze Clock icon second hand, Metal performance HUD, accessory developer mode |
 | Call Recording Tones | Silence call recording start/stop disclosure tones, automatic backup & restore |
+| MobileGestalt | Inspect the MobileGestalt cache plist, run a reversible read/write test, change the region code with automatic backup and restore (TrollStore accesses it directly; sandboxed builds need an App Group entitlement) |
+| SIM APN | Inspect CommCenter's APN-related plists under `/private/var/wireless/Library/Preferences`, back them up, delete selected files, and optionally probe/reset the UI-configured APNs through CoreTelephony (signed builds need an App Group and, on iOS 27.3+, `com.apple.developer.siri`; the CoreTelephony reset calls usually need `com.apple.CommCenter.fine-grained`) |
 | Shortcuts & Control Center | App Intents (Clear Badges & Respring, Clear All App Badges, Clear App Badge for a single app, Refresh SpringBoard) & iOS 18+ Control Center widgets |
 | Refresh SpringBoard | Built-in NeoSpring respring |
 | Diagnostics & Languages | Built-in log viewer; English, Simplified Chinese, Traditional Chinese |
@@ -65,11 +69,21 @@ On macOS 13 or later with a Swift 5.9+ toolchain, `scripts/test-lock-screen.sh` 
 
 With Xcode, an iOS Simulator runtime and XcodeGen installed, `scripts/test-keypad-ui.sh` exercises the production screen and importer in an isolated simulator host. It selects synthetic `.passthm` and ZIP files through Apple's Files picker, checks cancellation/reopening and preservation after an invalid import, and verifies English feature text with English and Vietnamese launch languages. Automatic preparation uses in-memory keypad fixtures. Opt-in fixture writes exercise success/error feedback and the optional refresh callback; successful alerts in these tests refer only to synthetic files. Light/dark screenshots include the enabled top-right Apply button and the final Restore action. The harness does not write device caches or perform a real SpringBoard refresh. Full-app startup, physical-device cache changes, iCloud and third-party file providers remain outside this UI test's scope. Logs, source hashes and screenshots are retained in `KEYPAD_UI_RESULT_DIR` (CI defaults to `$RUNNER_TEMP/facet-keypad-ui-results`).
 
+### SIM APN
+
+Open **Tools → SIM APN**. Tap **Scan** to inspect `/private/var/wireless/Library/Preferences`. The access section shows whether the direct bookmark grant or the iOS 27.3+ App Group container race produced the token, the token path, and the failing grant stage if neither worked. The file section shows each APN-related plist with its mode, UID/GID, read/write state, and top-level APN-like keys.
+
+**Back up selected** writes the selected plists and a manifest under `Documents/Facet/APN-backup-<timestamp>/`. **Delete selected** refuses to run unless every selected file is present in that backup with a matching manifest entry and size. After a successful delete, reboot the device: CommCenter keeps an in-memory copy until it restarts. **Restore selected backup** writes a temporary sibling, renames it over the target, verifies the readback, and leaves the file at mode 0644; the restored file is owned by the app user rather than `_wireless`, so verify cellular settings after rebooting.
+
+Deletion needs write permission on `/private/var/wireless/Library/Preferences`. The tool tests this with a harmless create/unlink probe and shows the errno if the OS denies it. The optional **CoreTelephony reset** section calls the same private `resetUIConfiguredApns:completion:` / `resetAPNSettings:` methods that Settings uses; those normally require `com.apple.CommCenter.fine-grained`, which a normal signed IPA does not carry, so the section reports the entitlement state and error instead of assuming success.
+
 ## Compatibility
 
 - Currently supports only **iOS 26.0 – 27.4 beta** (requires `hotd0g`-compatible build) and **TrollStore** devices.
 - **Status Bar**: automatically uses the classic `statusBarOverrides` struct on **iOS 16–26** and `StatusBarOverrides.archive` on **iOS 27+**.
 - **Control Center Widgets**: requires **iOS 18.0+**.
+- **MobileGestalt cache**: the TrollStore build reads and writes the cache directly. Sandboxed builds need a provisioning profile carrying an App Group (`com.apple.security.application-groups`); without one the tool reports that no App Group is available. On iOS 27.3 and later the sandboxed route briefly swaps the App Group container root during a container query. Changes take effect after a restart.
+- **SIM APN**: the signed build needs the same App Group, and on iOS 27.3+ the hotd0g parent grant also needs `com.apple.developer.siri` (or the VoiceShortcuts mach-lookup exception). The tool extends the App Group race with a staging directory whose `Library/Caches` symlink resolves to `/private/var/wireless/Library/Preferences`. If a race is interrupted, the next run restores the real App Group container from the saved temporary directory before removing staging data. The tool reports the exact grant stage, token path, file mode/UID/GID and `access(W_OK)` result; it never claims deletion succeeded when `unlink` fails. A reboot is required for CommCenter to forget old values. A no-sandbox TrollStore build can access the files directly.
 
 ## Screenshots
 
@@ -82,9 +96,13 @@ With Xcode, an iOS Simulator runtime and XcodeGen installed, `scripts/test-keypa
 
 ## Download
 
-Download the IPA from [Releases](https://github.com/huami1314/Facet/releases/latest). No App Group or pairing file required.
+Download the IPA from [this fork's Releases](https://github.com/lqvp/Facet/releases/latest). No App Group or pairing file is required for the standard tools; the MobileGestalt cache tool needs an App Group on sandboxed builds (the TrollStore build does not). The SIM APN tool needs that App Group as well, plus `com.apple.developer.siri` (or the VoiceShortcuts mach-lookup exception) on iOS 27.3+ signed builds.
 
 When self-signing, make sure the app's Bundle ID matches your provisioning profile's App ID (or use a wildcard profile), or install via SideStore, AltStore, or LiveContainer.
+
+### Building on Linux with xtool
+
+xtool 1.x cannot open `Facet.xcodeproj` directly (Xcode-project support is in the 2.0 beta and needs an Xcode installation). `scripts/build-xtool-ipa.sh` assembles a temporary SwiftPM harness around `Sources/` and writes an unsigned IPA to `build/Facet-<version>-xtool-unsigned.ipa`. xtool 1.x does not compile asset catalogs, so this build has the app icon PNG and localized strings but no `Assets.car` (the in-app AppMark and GitHubMark images are missing). Use the GitHub Actions Xcode workflow for a complete build.
 
 ## Credits
 
@@ -94,3 +112,6 @@ When self-signing, make sure the app's Bundle ID matches your provisioning profi
 - [LinkPass888 — AirBeep](https://github.com/LinkPass888/AirBeep)
 - [leminlimez — Nugget](https://github.com/leminlimez/Nugget)
 - [leminlimez — CarCanvas](https://github.com/leminlimez/CarCanvas)
+- [huami1314 — splork](https://github.com/huami1314/splork)
+- [forcequitOS — worse_query](https://github.com/forcequitOS/worse_query)
+- [huami1314 — GestaltX](https://github.com/huami1314/GestaltX)

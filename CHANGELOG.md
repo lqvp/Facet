@@ -2,6 +2,14 @@
 
 English | [简体中文](CHANGELOG_ZH-CN.md)
 
+## [Unreleased]
+
+### Added
+
+- **MobileGestalt cache tool** (Tools → MobileGestalt): read the MobileGestalt cache plist (`CacheUUID`, `CacheExtra` count, region code, product type), run a reversible read/write test, change the region code with a saved original backup and verify the readback, and restore the original cache. Ported from [huami1314/splork](https://github.com/huami1314/splork). The TrollStore build accesses the cache directly; sandboxed builds require a provisioning profile with an App Group entitlement.
+- **SIM APN tool** (Tools → SIM APN): inspect the APN-related CommCenter plists under `/private/var/wireless/Library/Preferences`, back up selected files with a manifest, delete only files that have a matching backup, and restore a backup. The signed iOS 27.3 route extends the App Group container race with a staging directory whose `Library/Caches` symlink resolves to the CommCenter preferences directory; the tool reports the grant stage, token path, file mode/UID/GID and `access(W_OK)` result. An optional CoreTelephony section probes/resets the UI-configured APNs and reports the `com.apple.CommCenter.fine-grained` entitlement state instead of assuming success.
+- **Linux xtool build script** (`scripts/build-xtool-ipa.sh`): builds an unsigned Facet IPA with xtool 1.x via a temporary SwiftPM harness. xtool 1.x does not compile asset catalogs, so use the Xcode workflow for a full asset build.
+
 ## [0.2.6] - 2026-12-21
 
 ### Added
