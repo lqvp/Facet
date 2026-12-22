@@ -60,6 +60,14 @@ struct ToolsView: View {
                       title: L("Call Recording Tones"),
                       detail: L("Silence the disclosure beeps"),
                       destination: AnyView(CallToneTool())),
+            ToolEntry(icon: "cpu",
+                      title: L("MobileGestalt"),
+                      detail: L("Read/write the MobileGestalt cache"),
+                      destination: AnyView(MobileGestaltTool())),
+            ToolEntry(icon: "simcard",
+                      title: L("SIM APN"),
+                      detail: L("Inspect and delete CommCenter APN preferences"),
+                      destination: AnyView(APNTool())),
         ])
     }
 
