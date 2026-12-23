@@ -8,7 +8,11 @@
 
 - **MobileGestalt 缓存工具**（首页 → MobileGestalt）：读取 MobileGestalt 缓存 plist（`CacheUUID`、`CacheExtra` 条目数、区域代码、产品类型）、可逆读写测试、修改区域代码并保存原始备份、校验回读，以及还原原始缓存。移植自 [huami1314/splork](https://github.com/huami1314/splork)。巨魔版直接访问缓存；沙盒版需要带有 App Group 权限的描述文件。
 - **SIM APN 工具**（首页 → SIM APN）：检查 `/private/var/wireless/Library/Preferences` 下与 APN 相关的 CommCenter plist，备份所选文件并写入 manifest，仅删除已有对应备份的文件，并可从备份恢复。iOS 27.3 签名版把 App Group 容器竞态扩展到临时目录，其 `Library/Caches` 软链解析到 CommCenter 偏好目录；工具会报告授权阶段、令牌路径、文件权限/UID/GID 和 `access(W_OK)` 结果。可选的 CoreTelephony 部分会探测/重置 UI 配置的 APN，并报告 `com.apple.CommCenter.fine-grained` 权限状态，而不会假定成功。
-- **Linux xtool 构建脚本**（`scripts/build-xtool-ipa.sh`）：通过临时 SwiftPM 工程使用 xtool 1.x 构建未签名的 Facet IPA。xtool 1.x 不编译资源目录，完整构建请使用 Xcode 工作流。
+- **Linux xtool 构建脚本**（`scripts/build-xtool-ipa.sh`）：通过临时 SwiftPM 工程使用 xtool 1.x 构建 ad-hoc 签名的 Facet IPA。ad-hoc 签名会预留 `LC_CODE_SIGNATURE` load command，使 zsign/Feather 可以重新签名应用与小组件扩展。xtool 1.x 不编译资源目录，完整构建请使用 Xcode 工作流。
+
+### 修复
+
+- **Feather/zsign 重新签名小组件扩展失败**：xtool 构建现在给应用与小组件目标链接 `-adhoc_codesign`。此前小组件二进制没有足够的 load command 空闲空间来添加 `LC_CODE_SIGNATURE`，导致 zsign 报 `Can't find free space of LoadCommands for CodeSignature!`，Feather 显示 `Signing failed.`。该 IPA 为 ad-hoc 签名，不是开发者签名；安装前请用你的描述文件重新签名。
 
 ## [0.2.6] - 2026-12-21
 

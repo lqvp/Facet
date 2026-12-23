@@ -1,11 +1,15 @@
 #!/bin/bash
-# Build an unsigned Facet IPA on Linux with xtool.
+# Build a Facet IPA with an ad-hoc signature on Linux with xtool.
 #
 # xtool 1.x only builds SwiftPM packages, so this script assembles a temporary
 # SwiftPM harness around the existing Sources tree and the XcodeGen project.yml
-# settings. xtool 1.x does not compile asset catalogs; the resulting IPA has the
-# app icon PNG and localized strings, but not Assets.car (the AppMark and
-# GitHubMark images are missing from this build).
+# settings. Both the app and the widget extension are linked with
+# -adhoc_codesign so the Mach-O has an LC_CODE_SIGNATURE load command. Without
+# it, zsign/Feather cannot add a signature to the tightly packed widget binary.
+# The resulting IPA is ad-hoc signed, not developer-signed; re-sign it with your
+# provisioning profile before installation. xtool 1.x does not compile asset
+# catalogs; the resulting IPA has the app icon PNG and localized strings, but
+# not Assets.car (the AppMark and GitHubMark images are missing from this build).
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -93,7 +97,8 @@ let package = Package(
             swiftSettings: [.unsafeFlags([
                 "-Xcc", "-I$WORK/Sources/Access",
                 "-import-objc-header", "$WORK/Sources/Access/CardFace-Bridging-Header.h",
-            ])]
+            ])],
+            linkerSettings: [.unsafeFlags(["-Xlinker", "-adhoc_codesign"])]
         ),
         .target(
             name: "FacetWidgets",
@@ -103,7 +108,8 @@ let package = Package(
                 "-D", "WIDGET_EXTENSION",
                 "-Xcc", "-I$WORK/Sources/Access",
                 "-import-objc-header", "$WORK/widget-bridge.h",
-            ])]
+            ])],
+            linkerSettings: [.unsafeFlags(["-Xlinker", "-adhoc_codesign"])]
         ),
     ],
     swiftLanguageModes: [.v5]
@@ -131,7 +137,8 @@ EOF
 (cd "$WORK" && xtool dev build --configuration release --ipa)
 
 mkdir -p "$ROOT/build"
-OUTPUT="$ROOT/build/Facet-${VERSION}-xtool-unsigned.ipa"
+OUTPUT="$ROOT/build/Facet-${VERSION}-xtool-adhoc.ipa"
 cp "$WORK/xtool/Facet.ipa" "$OUTPUT"
 echo "Wrote $OUTPUT"
+echo "The IPA is ad-hoc signed; re-sign it with your provisioning profile before installing."
 echo "Note: xtool 1.x does not compile Assets.xcassets; use the Xcode workflow for a full asset build."
