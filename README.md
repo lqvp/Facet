@@ -15,7 +15,7 @@
   <a href="README.md">English</a> · <a href="README_ZH-CN.md">简体中文</a>
 </p>
 
-> **Fork note:** This public fork adds the iOS 27.3 MobileGestalt and SIM APN tools. The unsigned IPA is published in [this fork's Releases](https://github.com/lqvp/Facet/releases/latest). It is not an upstream release.
+> **Fork note:** This public fork adds the iOS 27.3 MobileGestalt and SIM APN tools. The ad-hoc-signed IPA (not developer-signed) is published in [this fork's Releases](https://github.com/lqvp/Facet/releases/latest). It is not an upstream release.
 
 An iOS customization utility for Wallet card artwork, custom app icons, app badges, status bar overrides, camera switches, system tweaks, call recording tones, Shortcuts, and Control Center widgets. Supports **iOS 26.0–27.4 beta** and **TrollStore** devices. Developed by [huamidev](https://github.com/huami1314).
 
@@ -102,7 +102,7 @@ When self-signing, make sure the app's Bundle ID matches your provisioning profi
 
 ### Building on Linux with xtool
 
-xtool 1.x cannot open `Facet.xcodeproj` directly (Xcode-project support is in the 2.0 beta and needs an Xcode installation). `scripts/build-xtool-ipa.sh` assembles a temporary SwiftPM harness around `Sources/` and writes an unsigned IPA to `build/Facet-<version>-xtool-unsigned.ipa`. xtool 1.x does not compile asset catalogs, so this build has the app icon PNG and localized strings but no `Assets.car` (the in-app AppMark and GitHubMark images are missing). Use the GitHub Actions Xcode workflow for a complete build.
+xtool 1.x cannot open `Facet.xcodeproj` directly (Xcode-project support is in the 2.0 beta and needs an Xcode installation). `scripts/build-xtool-ipa.sh` assembles a temporary SwiftPM harness around `Sources/` and writes an ad-hoc-signed IPA to `build/Facet-<version>-xtool-adhoc.ipa`. The ad-hoc signature gives the app and widget extension an `LC_CODE_SIGNATURE` load command, so zsign/Feather can re-sign them; it is not a developer signature. xtool 1.x does not compile asset catalogs, so this build has the app icon PNG and localized strings but no `Assets.car` (the in-app AppMark and GitHubMark images are missing). Use the GitHub Actions Xcode workflow for a complete build.
 
 ## Credits
 

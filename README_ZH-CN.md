@@ -15,7 +15,7 @@
   <a href="README.md">English</a> · <a href="README_ZH-CN.md">简体中文</a>
 </p>
 
-> **Fork 说明：** 本公开 fork 添加了 iOS 27.3 的 MobileGestalt 与 SIM APN 工具。未签名 IPA 发布在[本 fork 的 Releases](https://github.com/lqvp/Facet/releases/latest)，并非上游发布。
+> **Fork 说明：** 本公开 fork 添加了 iOS 27.3 的 MobileGestalt 与 SIM APN 工具。ad-hoc 签名的 IPA（不是开发者签名）发布在[本 fork 的 Releases](https://github.com/lqvp/Facet/releases/latest)，并非上游发布。
 
 适用于 iPhone 的系统自定义工具：钱包卡面、自定义应用图标、应用红点角标、状态栏覆盖、原生相机开关、系统调整、通话录音静音、快捷指令与控制中心小组件。支持 **iOS 26.0–27.4 beta** 以及**巨魔（TrollStore）设备**。由 [huamidev](https://github.com/huami1314) 开发。
 
@@ -102,7 +102,7 @@
 
 ### 使用 xtool 在 Linux 上构建
 
-xtool 1.x 无法直接打开 `Facet.xcodeproj`（Xcode 工程支持位于 2.0 beta，且需要安装 Xcode）。`scripts/build-xtool-ipa.sh` 会在临时目录中围绕 `Sources/` 生成 SwiftPM 构建工程，并将未签名的 IPA 写入 `build/Facet-<version>-xtool-unsigned.ipa`。xtool 1.x 不编译资源目录，因此该构建包含应用图标 PNG 与本地化字符串，但不含 `Assets.car`（应用内的 AppMark 与 GitHubMark 图片会缺失）。完整构建请使用 GitHub Actions 的 Xcode 工作流。
+xtool 1.x 无法直接打开 `Facet.xcodeproj`（Xcode 工程支持位于 2.0 beta，且需要安装 Xcode）。`scripts/build-xtool-ipa.sh` 会在临时目录中围绕 `Sources/` 生成 SwiftPM 构建工程，并将 ad-hoc 签名的 IPA 写入 `build/Facet-<version>-xtool-adhoc.ipa`。ad-hoc 签名会给应用和小组件扩展写入 `LC_CODE_SIGNATURE` load command，使 zsign/Feather 可以重新签名；它不是开发者签名。xtool 1.x 不编译资源目录，因此该构建包含应用图标 PNG 与本地化字符串，但不含 `Assets.car`（应用内的 AppMark 与 GitHubMark 图片会缺失）。完整构建请使用 GitHub Actions 的 Xcode 工作流。
 
 ## 鸣谢
 
